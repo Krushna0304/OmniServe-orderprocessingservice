@@ -2,17 +2,14 @@ package com.omniserve.commondblib.entity;
 
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.hibernate.annotations.Check;
 
 @Data
 @Builder
+@Entity
 @AllArgsConstructor
 @NoArgsConstructor
-@Entity
 @Check(constraints = "item_price >= 0")
 public class Item {
     @Id
@@ -23,6 +20,13 @@ public class Item {
     private String itemName;
 
     private String itemDescription;
+
+    public Item(String itemName, String itemDescription, double itemPrice, String itemImgUrl) {
+        this.itemName = itemName;
+        this.itemDescription = itemDescription;
+        this.itemPrice = itemPrice;
+        this.itemImgUrl = itemImgUrl;
+    }
 
     @Column(nullable = false)
     private double itemPrice;

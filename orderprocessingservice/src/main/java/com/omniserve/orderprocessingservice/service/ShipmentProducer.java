@@ -7,6 +7,7 @@ import com.omniserve.commondblib.repository.OrderRequestRepository;
 import com.omniserve.commondblib.repository.ShipmentRequestRepository;
 import com.omniserve.commondblib.repository.SupplyInfoRepository;
 import com.omniserve.commondblib.state.OrderState;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -36,7 +37,7 @@ public class ShipmentProducer {
     public final String TOPIC = "shipment_request";
 
     @Transactional
-    public ShipmentRequestEvent sendShipmentRequest(ShipmentRequestEvent shipmentRequestEvent) throws Exception
+    public ShipmentRequestEvent sendShipmentRequest( @Valid ShipmentRequestEvent shipmentRequestEvent) throws Exception
     {
        if( orderRequestRepository.processOrder(shipmentRequestEvent.getOrderId(),OrderState.CONFIRMED.name(),OrderState.READY_TO_DELIVER.name()).isEmpty()  ||
             supplyInfoRepository.processOrder(shipmentRequestEvent.getOrderId(),OrderState.CONFIRMED.name(), OrderState.READY_TO_DELIVER.name(),LocalDateTime.now()).isEmpty())

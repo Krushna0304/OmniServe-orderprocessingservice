@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -40,8 +41,14 @@ public class SupplierController {
     public ResponseEntity<?> acceptOrder(@RequestParam("orderId") String orderId)
     {
         try{
-            return supplierService.acceptOrder(orderId) ? new ResponseEntity<>(HttpStatus.ACCEPTED) :new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }catch(Exception e)
+            supplierService.acceptOrder(orderId) ;
+            return new ResponseEntity<>(HttpStatus.ACCEPTED);
+        }
+        catch(ResponseStatusException ex)
+        {
+            return new ResponseEntity<>(ex.getMessage(),ex.getStatusCode());
+        }
+        catch(Exception e)
         {
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
@@ -52,7 +59,12 @@ public class SupplierController {
     {
         try{;
             return new ResponseEntity<>(shipmentProducer.sendShipmentRequest(shipmentRequestEvent),HttpStatus.CREATED);
-        }catch(Exception e){
+        }
+        catch(ResponseStatusException ex)
+        {
+            return new ResponseEntity<>(ex.getMessage(),ex.getStatusCode());
+        }
+        catch(Exception e){
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }

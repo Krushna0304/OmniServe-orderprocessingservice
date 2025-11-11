@@ -10,9 +10,13 @@ import com.omniserve.commondblib.repository.OrderRequestRepository;
 import com.omniserve.commondblib.repository.SupplyInfoRepository;
 import com.omniserve.commondblib.state.OrderState;
 
+import com.omniserve.commondblib.util.Mapper;
+import com.omniserve.orderprocessingservice.exeption.OrderNotFound;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 
 import java.time.LocalDateTime;
@@ -33,11 +37,12 @@ public class SupplierService {
     private ItemRepository itemRepository;
 
     @Transactional
-    public Boolean acceptOrder(String orderId)
-    {
+    public void acceptOrder(String orderId) throws ResponseStatusException,Exception{
         String supplierId = "supplier123";
        Optional<String> userId = orderRequestRepository.processOrder(orderId,OrderState.PENDING.toString(),OrderState.CONFIRMED.toString());
-        if(userId.isPresent()) {
+        if(!userId.isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Order Not Active");
+        }
             SupplyInfo supplyInfo = SupplyInfo.builder()
             .orderId(orderId)
             .userId(userId.get())
@@ -47,43 +52,22 @@ public class SupplierService {
             .build();
 
             supplyInfoRepository.save(supplyInfo);
-            return true;
-        }
-        return false;
     }
 
     //Done
-    public List<OrderRequestEvent> getPendingOrders(int intervalMinutes)
-    {
+    public List<OrderRequestEvent> getPendingOrders(int intervalMinutes){
             List<OrderRequest> pendingOrders = orderRequestRepository.getOrdersByStateAndTime(OrderState.PENDING.toString(), LocalDateTime.now(),intervalMinutes);
         List<OrderRequestEvent> orderRequestEventList = pendingOrders.stream()
-                .map(order -> {
-                    OrderRequestEvent event = new OrderRequestEvent();
-                    event.setOrderId(order.getOrderId());
-                    event.setUserId(order.getUserId());
-                    event.setItemId(order.getItemId());
-                    event.setOrderQuantity(order.getOrderQuantity());
-                    event.setOrderState(order.getOrderState());
-                    event.setTimestamp(order.getTimestamp());
-                    return event;
-                })
+                .map(Mapper::toDto)
                 .collect(Collectors.toList());
         return orderRequestEventList;
     }
 
     //Done
-    public ItemDto addProductToInventory(ItemDto itemDto) throws Exception
-    {
-        Item item = Item.builder()
-                .itemName(itemDto.getItemName())
-                .itemDescription(itemDto.getItemDescription())
-                .itemPrice(itemDto.getItemPrice())
-                .itemImgUrl(itemDto.getItemImgUrl())
-                .build();
-
-        itemRepository.save(item);
-        itemDto.setItemId(item.getItemId());
-        return itemDto;
+    public ItemDto addProductToInventory(ItemDto itemDto) throws Exception {
+          itemRepository.save(Mapper.toEntity(itemDto));
+          itemDto.setItemId(itemDto.getItemId());
+          return itemDto;
     }
 
 }
